@@ -14,7 +14,7 @@ const words = "Websites / Platforms / Events / AI / ".repeat(4).split(" / ").fil
 
 export default function Home() {
   const stats = [
-    { n: projects.length, label: "Selected projects" },
+    { n: SITE.projectsBuilt, prefix: "+", label: "Projects built" },
     { n: projects.filter((p) => p.cat === "biz").length, label: "Business websites" },
     { n: 3, label: "Languages in Nahda.Edu" },
     { n: 1, label: "Product built end to end" },

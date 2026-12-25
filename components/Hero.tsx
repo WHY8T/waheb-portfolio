@@ -33,7 +33,10 @@ export default function Hero() {
       <div className="meta"><b>Based in Algiers, Algeria</b>ENSSEA student. Web developer and AI engineer. Open to new projects.</div>
       <div className="ph" ref={ph}>
         {/* eslint-disable-next-line @next/next/no-img-element */}
-        <img className="me" src="/images/hero.jpg" alt="Portrait of Abdelwaheb Ghoubali" width={2200} height={1228} fetchPriority="high" />
+        <picture>
+          <source media="(max-width: 780px), (max-aspect-ratio: 1/1)" srcSet="/images/hero-mobile.jpg" />
+          <img className="me" src="/images/hero.jpg" alt="Portrait of Abdelwaheb Ghoubali" width={2200} height={1228} fetchPriority="high" />
+        </picture>
         <div className="shade" />
       </div>
       <h1 className="wrap"><span><i>Abdel</i></span><span><i>waheb <em className="s">builds</em></i></span></h1>

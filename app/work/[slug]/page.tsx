@@ -20,7 +20,7 @@ export default function CaseStudy({ params }: { params: { slug: string } }) {
   const next = projects[(i + 1) % projects.length];
   return (
     <>
-      <main className="cs wrap">
+      <main id="top" className="cs wrap">
         <span className="lab">{CATEGORIES[p.cat]}</span>
         <h1>{p.title}</h1>
         <div className="facts">
@@ -39,8 +39,7 @@ export default function CaseStudy({ params }: { params: { slug: string } }) {
           <div>
             {p.problem && (<><h3>The problem</h3><p>{p.problem}</p></>)}
             {p.solution && (<><h3>The solution</h3><p>{p.solution}</p></>)}
-            {p.features && (<><h3>Highlights</h3><ul>{p.features.map((f) => <li key={f}>{f}</li>)}</ul></>)}
-            {!p.problem && <p style={{ color: "var(--mute)" }}>Full case study coming soon.</p>}
+            {(p.features ?? p.callouts) && (<><h3>Highlights</h3><ul>{(p.features ?? p.callouts)!.map((f) => <li key={f}>{f}</li>)}</ul></>)}
           </div>
         </div>
         <nav className="pn" aria-label="More projects">

@@ -15,21 +15,32 @@ const ART: Record<Category, [string, string, string]> = {
 
 function Modal({ cat, onDone }: { cat: Category; onDone: () => void }) {
   const ov = useRef<HTMLDivElement>(null), pan = useRef<HTMLDivElement>(null), tl = useRef<gsap.core.Timeline>();
+  const drag = useRef({ y0: 0, dy: 0, on: false });
   const list = projects.filter((p) => p.cat === cat);
   const close = () => (tl.current ? tl.current.timeScale(1.5).reverse() : onDone());
 
+  // lock the page behind the window: nothing moves except the window's own content
   useLayoutEffect(() => {
-    const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
+    document.documentElement.classList.add("lock");
     window.__lenis?.stop();
-    if (reduce) return;
+    const block = (e: TouchEvent) => { if (!pan.current?.contains(e.target as Node)) e.preventDefault(); };
+    const el = ov.current!;
+    el.addEventListener("touchmove", block, { passive: false });
+    return () => { document.documentElement.classList.remove("lock"); window.__lenis?.start(); el.removeEventListener("touchmove", block); };
+  }, []);
+
+  useLayoutEffect(() => {
+    if (matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    const touch = matchMedia("(hover: none)").matches;
     const ctx = gsap.context(() => {
       tl.current = gsap.timeline({ onReverseComplete: onDone })
-        .fromTo(ov.current, { opacity: 0, backdropFilter: "blur(0px)" }, { opacity: 1, backdropFilter: "blur(26px)", duration: 0.7, ease: "power2.out" })
-        .fromTo(pan.current, { y: 90, scale: 0.88, opacity: 0, rotateX: 10, transformPerspective: 1200 }, { y: 0, scale: 1, opacity: 1, rotateX: 0, duration: 1, ease: "expo.out" }, 0.05)
-        .from(".pc", { y: 60, opacity: 0, scale: 0.93, duration: 0.8, stagger: 0.09, ease: "power3.out" }, 0.35)
-        .from(".pan-h > *", { y: 30, opacity: 0, duration: 0.7, stagger: 0.08, ease: "power3.out" }, 0.25);
+        .fromTo(ov.current, { opacity: 0, backdropFilter: "blur(0px)" }, { opacity: 1, backdropFilter: "blur(26px)", duration: 0.6, ease: "power2.out" })
+        .fromTo(pan.current, touch ? { y: "100%" } : { y: 90, scale: 0.88, opacity: 0, rotateX: 10, transformPerspective: 1200 },
+          touch ? { y: 0, duration: 0.75, ease: "expo.out" } : { y: 0, scale: 1, opacity: 1, rotateX: 0, duration: 1, ease: "expo.out" }, 0.05)
+        .from(".pc", { y: 50, opacity: 0, scale: 0.95, duration: 0.7, stagger: 0.08, ease: "power3.out" }, 0.3)
+        .from(".pan-h > *", { y: 24, opacity: 0, duration: 0.6, stagger: 0.07, ease: "power3.out" }, 0.25);
     }, ov);
-    return () => { ctx.revert(); window.__lenis?.start(); };
+    return () => ctx.revert();
   }, []);
   useEffect(() => {
     const k = (e: KeyboardEvent) => e.key === "Escape" && close();
@@ -37,10 +48,29 @@ function Modal({ cat, onDone }: { cat: Category; onDone: () => void }) {
     return () => removeEventListener("keydown", k);
   });
 
+  // drag the header down to dismiss (phones)
+  const down = (e: React.PointerEvent) => { if (e.pointerType === "mouse") return; drag.current = { y0: e.clientY, dy: 0, on: true }; (e.currentTarget as HTMLElement).setPointerCapture(e.pointerId); };
+  const move = (e: React.PointerEvent) => {
+    if (!drag.current.on) return;
+    const dy = Math.max(0, e.clientY - drag.current.y0); drag.current.dy = dy;
+    gsap.set(pan.current, { y: dy }); gsap.set(ov.current, { opacity: 1 - Math.min(dy / 500, 0.6) });
+  };
+  const up = () => {
+    if (!drag.current.on) return; drag.current.on = false;
+    if (drag.current.dy > 110) {
+      tl.current?.kill();
+      gsap.to(pan.current, { y: "105%", duration: 0.35, ease: "power2.in" });
+      gsap.to(ov.current, { opacity: 0, duration: 0.35, onComplete: onDone });
+    } else {
+      gsap.to(pan.current, { y: 0, duration: 0.6, ease: "elastic.out(1,.7)" }); gsap.to(ov.current, { opacity: 1, duration: 0.3 });
+    }
+  };
+
   return createPortal(
     <div className="ov" ref={ov} onClick={(e) => e.target === e.currentTarget && close()} style={{ ["--c" as string]: ART[cat][0] }}>
       <div className="pan" ref={pan} role="dialog" aria-modal="true" aria-label={CATEGORIES[cat]} data-lenis-prevent>
-        <div className="pan-h">
+        <div className="grab" onPointerDown={down} onPointerMove={move} onPointerUp={up} onPointerCancel={up} aria-hidden="true"><i /></div>
+        <div className="pan-h" onPointerDown={down} onPointerMove={move} onPointerUp={up} onPointerCancel={up}>
           <span className="lab">{String(list.length).padStart(2, "0")} {list.length === 1 ? "project" : "projects"}</span>
           <h3>{CATEGORIES[cat]}</h3>
           <button className="x" onClick={close} aria-label="Close" autoFocus>✕</button>

@@ -14,7 +14,7 @@ export default function ScrubText({ text, className = "", big = false }: { text:
       return;
     }
     const ctx = gsap.context(() => {
-      gsap.fromTo(ref.current!.querySelectorAll(".w"), { color: "#2a2a2e" }, {
+      gsap.fromTo(ref.current!.querySelectorAll(".w"), { color: "#3b3b43" }, {
         color: "#EDEDEA", ease: "none", stagger: 0.25,
         scrollTrigger: { trigger: ref.current, start: "top 82%", end: "bottom 38%", scrub: 0.6 },
       });
@@ -24,9 +24,8 @@ export default function ScrubText({ text, className = "", big = false }: { text:
   return (
     <p ref={ref} className={`scrub ${big ? "big" : ""} ${className}`}>
       {text.split(" ").map((t, i) => {
-        const em = t.startsWith("*") && t.endsWith("*");
-        const word = em ? t.slice(1, -1) : t;
-        return (<span key={i}><span className={`w ${em ? "s" : ""}`}>{word}</span>{" "}</span>);
+        const m = t.match(/^\*(.+)\*([.,;:!?]*)$/);
+        return (<span key={i}><span className={`w ${m ? "s" : ""}`}>{m ? m[1] : t}</span>{m && m[2] ? <span className="w">{m[2]}</span> : null}{" "}</span>);
       })}
     </p>
   );
